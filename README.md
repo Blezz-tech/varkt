@@ -34,9 +34,14 @@
 │   ├── launch.json
 │   ├── summary.json
 │   └── mission.mp4
-├── report/                # отчёт по ГОСТ 7.32-2017 (30 с., Typst)
+├── report/                # отчёт по ГОСТ 7.32-2017 (31 с., Typst)
 │   ├── report.typ
 │   └── build.py
+├── presentation/          # презентация (14 слайдов Typst) и реплики выступления
+│   ├── pres.typ
+│   ├── build.py
+│   ├── speech.md          # план на 7 минут + текст выступления + Q&A
+│   └── frame_*.png        # кадры анимации для слайдов
 └── fonts/                 # Times New Roman (текст) + STIX Two Math (формулы)
 ```
 
@@ -52,6 +57,7 @@ python3 src/sim.py             # расчёт модели, проверка и 
 python3 src/anim.py            # видео out/mission.mp4: старт → орбита → Юпитер → уход
 python3 src/launch.py          # взлёт и топливный баланс: fig6, fig7
 cd report && python3 build.py  # сборка отчёта report/report.pdf
+cd ../presentation && python3 build.py  # сборка презентации presentation/pres.pdf
 ```
 
 ### Вариант 2 — через стандартный `venv`
@@ -64,6 +70,7 @@ python3 -m venv .venv
 .venv/bin/python3 src/anim.py
 .venv/bin/python3 src/launch.py
 cd report && ../.venv/bin/python3 build.py
+cd ../presentation && ../.venv/bin/python3 build.py
 ```
 
 ---
@@ -107,3 +114,4 @@ cd report && ../.venv/bin/python3 build.py
 | Взлёт: выход на орбиту 100 км | `7848` м/с за `333` с, отрыв ступени 1 на `57.3` км, бюджет `Δv = 9040` м/с (потери 1193) |
 | Топливный баланс аппарата | `8890.2 → 1008.0` кг: ТМI `−7701`, сброс БУП `−180`, Оберт `−1.53`; резерв `8.0` кг |
 | Анимация миссии | `out/mission.mp4`, 22 с: непрерывный сценарий от старта с Земли до выхода за пределы Солнечной системы (крупный план пролёта с замедлением у перицентра) |
+| Презентация и выступление | `presentation/pres.pdf` — 14 слайдов (этапы разработки, полёт, сравнение с «Вояджер-2»); план на 7 минут, полные реплики и ответы на вопросы — `presentation/speech.md` |
