@@ -13,6 +13,10 @@ report/*.pdf.tmp
 # PDF не хранятся в репозитории (собираются локально: cd report && python3 build.py)
 *.pdf
 
+# Материалы: генерируются сборкой (CI или локально), в git не хранятся
+out/
+_site/
+
 # ОС
 .DS_Store
 Thumbs.db
