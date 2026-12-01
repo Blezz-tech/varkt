@@ -75,6 +75,8 @@ jobs:
     permissions:
       contents: write          # создание тега и релиза
     steps:
+      - uses: actions/checkout@v4   # git-remote, чтобы gh нашёл репозиторий
+
       # Материалы собраны в job build и переданы артефактом materials
       - name: Скачать материалы сборки
         uses: actions/download-artifact@v4
@@ -87,6 +89,7 @@ jobs:
       - name: Обновить бета-релиз
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
         run: |
           set -e
           gh release delete beta --yes --cleanup-tag || true
