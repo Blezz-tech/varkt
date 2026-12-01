@@ -36,7 +36,7 @@
   #v(1.6cm)
   #text(size: 17pt)[Учебный проект · Python (NumPy, Matplotlib) · Typst]
   #v(0.35cm)
-  #text(size: 17pt)[Автор: ______________________]
+  #text(size: 17pt)[Маркусь Евгений Олегович · группа М8О-114БВ-26]
 ]
 #pagebreak()
 
