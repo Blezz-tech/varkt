@@ -92,12 +92,14 @@ workflow **Build materials** (`.github/workflows/build.yml`) с нуля
 Каталог `out/` из репозитория исключён — он полностью восстанавливается
 этой сборкой. Готовые материалы:
 
-- **Artifacts** — на странице запуска Actions → вкладка *Artifacts*
-  (архив `materials`: оба PDF + `out/`, хранится 90 дней);
-- **GitHub Pages** — постоянная страница со всеми файлами:
-  <https://blezz-tech.github.io/varkt/> (включается один раз:
-  *Settings → Pages → Source: GitHub Actions*; до включения шаг
-  публикации помечается предупреждением, сама сборка остаётся зелёной).
+- **Бета-релиз** — каждый билд `main` обновляет релиз с тегом `beta`:
+  <https://github.com/Blezz-tech/varkt/releases/tag/beta>
+  Вложения: `report.pdf`, `pres.pdf` и `materials.zip`
+  (fig1–fig7, summary.json, launch.json, mission.mp4). Всегда актуальны,
+  доступны без входа в аккаунт.
+- **Artifacts** — на странице любого запуска Actions → вкладка *Artifacts*
+  (архив `materials`: оба PDF + `out/`, хранится 90 дней); на pull request
+  это способ посмотреть материалы PR до слияния.
 
 ---
 
