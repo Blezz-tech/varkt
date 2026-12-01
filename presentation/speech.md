@@ -231,9 +231,12 @@
 именно доля полезной нагрузки и энергетика.
 
 ### 9. Можно ли воспроизвести расчёт?
-Да: `python src/sim.py`, `python src/launch.py`, `python src/anim.py`,
-`python report/build.py`. Все константы в одном файле `src/constants.py`,
-графики и JSON с числами кладутся в `out/`, отчёт собирается в PDF.
+Да: `python src/main.py report` считает рисунки и сводки, `python src/main.py video`
+собирает ролик, `python src/main.py live` показывает полёт во времени,
+`python report/build.py` собирает PDF. Код разделён на физику
+(`mission/physics`), полётный контроль (`mission/flight`) и отображение
+(`mission/view`); константы в `mission/config.py`; графики и JSON с числами
+кладутся в `out/`.
 
 ### 10. Каковы ограничения модели?
 Задача двух тел между планетами (patched conic), плоская геометрия
