@@ -25,14 +25,11 @@ jobs:
       - name: Зависимости
         run: pip install -r requirements.txt
 
-      - name: Модель перелёта (sim.py)
-        run: python src/sim.py
+      - name: Расчёт миссии, рисунки и сводки (main.py report)
+        run: python src/main.py report
 
-      - name: Модель взлёта и топливный баланс (launch.py)
-        run: python src/launch.py
-
-      - name: Анимация миссии (anim.py)
-        run: python src/anim.py
+      - name: Анимация полёта (main.py video)
+        run: python src/main.py video
 
       - name: Отчёт (report.pdf)
         run: python report/build.py

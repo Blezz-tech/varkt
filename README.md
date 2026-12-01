@@ -21,10 +21,17 @@
 ├── shell.nix              # воспроизводимое окружение для Nix (nix-shell)
 ├── requirements.txt       # зависимости Python (для pip / venv)
 ├── src/                   # программный комплекс
-│   ├── constants.py       # общие константы (Солнечная система, ракета, аппарат)
-│   ├── sim.py             # основная модель (перелёт, гипербола, RK4, Оберт, «Вояджер-2»)
-│   ├── anim.py            # анимация: старт с Земли → орбита → Юпитер → уход из системы
-│   └── launch.py          # взлёт ракеты (отбрасывание ступеней) и топливный баланс
+│   ├── main.py            # одна программа: report | video | live
+│   ├── mission/           # пакет миссии
+│   │   ├── config.py      # константы (Солнечная система, ракета, аппарат)
+│   │   ├── model.py       # сборка миссии из физики и полётного плана
+│   │   ├── serialize.py   # сохранение и загрузка рассчитанной миссии
+│   │   ├── physics/       # расчёты: перелёт, гипербола, Оберт, RK4, атмосфера, массы
+│   │   ├── flight/        # полётный контроль: программа крена, включения, отстыковки
+│   │   └── view/          # отображение: рисунки, сцена, видео, живое окно
+│   ├── sim.py             # обёртка: расчёт перелёта и рисунки 1–5
+│   ├── launch.py          # обёртка: взлёт, баланс масс и рисунки 6–7
+│   └── anim.py            # обёртка: ролик out/mission.mp4
 ├── out/                   # результаты расчётов, графики и видео (генерируются сборкой, в git не хранятся)
 │   ├── fig1_trajectory.png
 │   ├── fig2_design_map.png
@@ -35,6 +42,8 @@
 │   ├── fig7_mass.png
 │   ├── launch.json
 │   ├── summary.json
+│   ├── checks.json
+│   ├── mission.json      # кэш рассчитанной миссии для живого окна
 │   └── mission.mp4
 ├── report/                # отчёт по ГОСТ 7.32-2017 (31 с., Typst)
 │   ├── report.typ
@@ -55,9 +64,10 @@
 
 ```bash
 nix-shell
-python3 src/sim.py             # расчёт модели, проверка и построение 5 графиков (~10 с)
-python3 src/anim.py            # видео out/mission.mp4: старт → орбита → Юпитер → уход
-python3 src/launch.py          # взлёт и топливный баланс: fig6, fig7
+python3 src/main.py report      # расчёт миссии, рисунки 1–7, сводки (~45 с)
+python3 src/main.py video       # видео out/mission.mp4: старт → орбита → Юпитер → уход
+python3 src/main.py live        # показ полёта во времени (окно matplotlib)
+python3 src/main.py live --browser --port 8000   # тот же показ в браузере
 cd report && python3 build.py  # сборка отчёта report/report.pdf
 cd ../presentation && python3 build.py  # сборка презентации presentation/pres.pdf
 ```
@@ -68,9 +78,9 @@ cd ../presentation && python3 build.py  # сборка презентации pr
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 
-.venv/bin/python3 src/sim.py
-.venv/bin/python3 src/anim.py
-.venv/bin/python3 src/launch.py
+.venv/bin/python3 src/main.py report
+.venv/bin/python3 src/main.py video
+.venv/bin/python3 src/main.py live --browser --port 8000
 cd report && ../.venv/bin/python3 build.py
 cd ../presentation && ../.venv/bin/python3 build.py
 ```
@@ -83,11 +93,10 @@ cd ../presentation && ../.venv/bin/python3 build.py
 workflow `Build materials` (`.github/workflows/build.yml`) с нуля
 пересобирает все материалы проекта:
 
-1. `src/sim.py` — модель перелёта, 5 графиков, `summary.json`;
-2. `src/launch.py` — взлёт, `fig6`/`fig7`, `launch.json`;
-3. `src/anim.py` — `mission.mp4` (22 с);
-4. `report/build.py` — `report.pdf`;
-5. `presentation/build.py` — `pres.pdf`.
+1. `src/main.py report` — расчёт миссии, рисунки 1–7, `summary.json`, `launch.json`;
+2. `src/main.py video` — `mission.mp4` (22 с);
+3. `report/build.py` — `report.pdf`;
+4. `presentation/build.py` — `pres.pdf`.
 
 Каталог `out/` из репозитория исключён — он полностью восстанавливается
 этой сборкой. Готовые материалы:
@@ -102,6 +111,36 @@ workflow `Build materials` (`.github/workflows/build.yml`) с нуля
   это способ посмотреть материалы PR до слияния.
 
 ---
+
+## Архитектура программного комплекса
+
+Код разделён на слои, каждый из которых зависит только от предыдущего:
+
+| Слой | Файлы | Ответственность |
+|---|---|---|
+| Константы | `mission/config.py` | физические константы, параметры ракеты и аппарата |
+| Физика | `mission/physics/` | перелёт, гипербола пролёта, эффект Оберта, RK4, атмосфера, массовый баланс, справочные данные NASA |
+| Полётный контроль | `mission/flight/` | программа крена, зажигания и выгорания ступеней, отстыковки, импульсы, журнал событий, расписание фаз |
+| Отображение | `mission/view/` | рисунки 1–7, геометрия кадра, ролик, живое окно и браузерный плеер |
+| Сборка | `mission/model.py` | `Mission` — общий объект с результатами расчёта и полётным планом |
+
+Слои общаются в одну сторону: физика не знает о полётном плане, полётный
+план не знает об отображении, отображение только читает готовую миссию.
+Поэтому расчёт можно запустить без графики (для проверки чисел), а кадр —
+без повторного интегрирования.
+
+Три запуска одной программы:
+
+```bash
+python3 src/main.py report   # расчёт, рисунки 1–7, summary.json, launch.json, протокол
+python3 src/main.py video    # out/mission.mp4
+python3 src/main.py live     # ускоренный показ полёта: окно matplotlib
+python3 src/main.py live --browser --port 8000   # показ в браузере
+```
+
+`src/sim.py`, `src/launch.py`, `src/anim.py` оставлены обёртками: они вызывают
+те же слои и печатают прежние протоколы, поэтому старые команды продолжают
+работать.
 
 ## Ядро физико-математической модели
 
