@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Материалы проекта — Гравитационный манёвр у Юпитера</title>
+<style>
+  body { font-family: Georgia, "Times New Roman", serif; max-width: 900px;
+         margin: 2rem auto; padding: 0 1rem; color: #1a1a1a; line-height: 1.55; }
+  h1 { color: #1f4e79; font-size: 1.7rem; }
+  h2 { color: #1f4e79; font-size: 1.2rem; margin-top: 2rem; border-bottom: 1px solid #ccd; padding-bottom: .3rem; }
+  a { color: #1f4e79; }
+  li { margin: .35rem 0; }
+  .muted { color: #667; font-size: .92rem; }
+  video, img { max-width: 100%; border: 1px solid #ccd; border-radius: 4px; margin-top: .5rem; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+  .grid figure { margin: 0; }
+  .grid figcaption { font-size: .85rem; color: #445; margin-top: .25rem; }
+</style>
+</head>
+<body>
+  <h1>Гравитационный манёвр у газового гиганта</h1>
+  <p class="muted">Физико-математическая модель пролёта у Юпитера и её верификация
+  по миссии «Вояджер-2». Все файлы собраны автоматически
+  (<a href="https://github.com/Blezz-tech/varkt/actions/workflows/build.yml">GitHub Actions</a>)
+  из исходного кода репозитория.</p>
+
+  <h2>Документы</h2>
+  <ul>
+    <li><a href="report.pdf">report.pdf</a> — отчёт по ГОСТ 7.32-2017 (31 с., 7 рисунков, 8 таблиц)</li>
+    <li><a href="pres.pdf">pres.pdf</a> — презентация проекта (14 слайдов)</li>
+    <li><a href="speech.md">speech.md</a> — план выступления на 7 минут: реплики и ответы на вопросы</li>
+  </ul>
+
+  <h2>Анимация миссии</h2>
+  <p class="muted">22 с: старт с Земли → орбита → перелёт → пролёт у Юпитера → уход из Солнечной системы.</p>
+  <video controls src="mission.mp4"></video>
+
+  <h2>Графики и данные</h2>
+  <div class="grid">
+    <figure><img src="fig1_trajectory.png" alt="fig1"><figcaption>1 — Траектория перелёта</figcaption></figure>
+    <figure><img src="fig2_design_map.png" alt="fig2"><figcaption>2 — Карта проектных решений</figcaption></figure>
+    <figure><img src="fig3_verification.png" alt="fig3"><figcaption>3 — Верификация модели</figcaption></figure>
+    <figure><img src="fig4_oberth.png" alt="fig4"><figcaption>4 — Эффект Оберта</figcaption></figure>
+    <figure><img src="fig5_scaling.png" alt="fig5"><figcaption>5 — Масштабирование</figcaption></figure>
+    <figure><img src="fig6_launch.png" alt="fig6"><figcaption>6 — Модель взлёта</figcaption></figure>
+    <figure><img src="fig7_mass.png" alt="fig7"><figcaption>7 — Топливный баланс</figcaption></figure>
+  </div>
+  <p class="muted">Числа: <a href="summary.json">summary.json</a> ·
+     <a href="launch.json">launch.json</a> ·
+     исходный код и инструкции — в
+     <a href="https://github.com/Blezz-tech/varkt">репозитории</a>.</p>
+</body>
+</html>

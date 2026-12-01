@@ -1,0 +1,97 @@
+name: Build materials
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      MPLBACKEND: Agg          # headless-рендер графиков
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Зависимости
+        run: pip install -r requirements.txt
+
+      - name: Модель перелёта (sim.py)
+        run: python src/sim.py
+
+      - name: Модель взлёта и топливный баланс (launch.py)
+        run: python src/launch.py
+
+      - name: Анимация миссии (anim.py)
+        run: python src/anim.py
+
+      - name: Отчёт (report.pdf)
+        run: python report/build.py
+
+      - name: Презентация (pres.pdf)
+        run: python presentation/build.py
+
+      - name: Проверка материалов
+        run: |
+          set -e
+          test -s report/report.pdf
+          test -s presentation/pres.pdf
+          test -s out/mission.mp4
+          for f in \
+            out/fig1_trajectory.png out/fig2_design_map.png \
+            out/fig3_verification.png out/fig4_oberth.png \
+            out/fig5_scaling.png out/fig6_launch.png out/fig7_mass.png \
+            out/summary.json out/launch.json
+          do
+            test -s "$f" || { echo "нет файла: $f"; exit 1; }
+          done
+          echo "Все материалы на месте"
+
+      - name: Подготовка сайта
+        run: |
+          mkdir -p _site
+          cp report/report.pdf presentation/pres.pdf _site/
+          cp out/* _site/
+          cp pages/index.html _site/
+
+      - name: Материалы (artifact)
+        uses: actions/upload-artifact@v4
+        with:
+          name: materials
+          path: |
+            report/report.pdf
+            presentation/pres.pdf
+            out/
+          retention-days: 90
+
+      - name: Артефакт для Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    continue-on-error: true   # Pages публикуется, только если включён в Settings
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Публикация на GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

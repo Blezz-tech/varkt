@@ -1,5 +1,7 @@
 # Гравитационный манёвр у газового гиганта: физико-математическая модель пролёта у Юпитера и её верификация по миссии «Вояджер-2»
 
+[![Build materials](https://github.com/Blezz-tech/varkt/actions/workflows/build.yml/badge.svg)](https://github.com/Blezz-tech/varkt/actions/workflows/build.yml)
+
 Проектная работа по курсу **«Введение в авиационную и ракетно-космическую технику»**
 (ВАРКТ'26, МАИ, институт № 8, кафедра 806).
 
@@ -23,7 +25,7 @@
 │   ├── sim.py             # основная модель (перелёт, гипербола, RK4, Оберт, «Вояджер-2»)
 │   ├── anim.py            # анимация: старт с Земли → орбита → Юпитер → уход из системы
 │   └── launch.py          # взлёт ракеты (отбрасывание ступеней) и топливный баланс
-├── out/                   # результаты расчётов, графики и видео
+├── out/                   # результаты расчётов, графики и видео (генерируются сборкой, в git не хранятся)
 │   ├── fig1_trajectory.png
 │   ├── fig2_design_map.png
 │   ├── fig3_verification.png
@@ -72,6 +74,30 @@ python3 -m venv .venv
 cd report && ../.venv/bin/python3 build.py
 cd ../presentation && ../.venv/bin/python3 build.py
 ```
+
+---
+
+## Автосборка (GitHub Actions)
+
+При каждом пуше в `main`, каждом pull request и вручную (`workflow_dispatch`)
+workflow **Build materials** (`.github/workflows/build.yml`) с нуля
+пересобирает все материалы проекта:
+
+1. `src/sim.py` — модель перелёта, 5 графиков, `summary.json`;
+2. `src/launch.py` — взлёт, `fig6`/`fig7`, `launch.json`;
+3. `src/anim.py` — `mission.mp4` (22 с);
+4. `report/build.py` — `report.pdf`;
+5. `presentation/build.py` — `pres.pdf`.
+
+Каталог `out/` из репозитория исключён — он полностью восстанавливается
+этой сборкой. Готовые материалы:
+
+- **Artifacts** — на странице запуска Actions → вкладка *Artifacts*
+  (архив `materials`: оба PDF + `out/`, хранится 90 дней);
+- **GitHub Pages** — постоянная страница со всеми файлами:
+  <https://blezz-tech.github.io/varkt/> (включается один раз:
+  *Settings → Pages → Source: GitHub Actions*; до включения шаг
+  публикации помечается предупреждением, сама сборка остаётся зелёной).
 
 ---
 
