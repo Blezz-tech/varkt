@@ -271,7 +271,7 @@ def coplanarity(rp: float, vinf: float, v_j: float, v_arr: float,
          асимптоты считаются векторно (поворот Родригеса в плоскости пролёта).
     2) Встреча в максимальной широте: Юпитер отклонён от эклиптики не более
        чем на a_J * sin(i_J) — это отклонение целиком поглощается сферой
-       действия (r_SOI); при этом v_J лежит в эклиптике и поправок к |v∞|,
+       действия (r_SOI); v_J лежит в эклиптике и поправок к |v∞|,
        e, delta нет вовсе.
 
     Поправки малы (сотые-десятые процентов), но допущение компланарности
@@ -444,7 +444,7 @@ def fig_design_map(tr: Transfer, hs=np.linspace(200, 2e6, 900)):
     ax.set_xticklabels(["200", "1k", "10k", "100k", "1M"])
     ax.set_xlabel("высота перицентра пролёта h_p, км")
     ax.set_ylabel("афелий орбиты после пролёта, млн км")
-    ax.set_title("Эффективность гравитационного манёвра:\nчем ближе пролёт, тем сильнее поворот и выше афелий")
+    ax.set_title("Афелий после пролёта:\nзависимость от высоты перицентра")
     ax.legend(fontsize=8, loc="upper right")
 
     ax = axes[1]
@@ -463,7 +463,7 @@ def fig_design_map(tr: Transfer, hs=np.linspace(200, 2e6, 900)):
     ax.set_xticklabels(["200", "1k", "10k", "100k", "1M"])
     ax.set_xlabel("высота перицентра пролёта h_p, км")
     ax.set_ylabel("импульс Δv в перицентре для ухода из системы, м/с")
-    ax.set_title("Цена ухода из Солнечной системы:\nчем глубже перицентр, тем меньше нужный Δv")
+    ax.set_title("Импульс Оберта для ухода из системы:\nзависимость от высоты перицентра")
     fig.tight_layout()
     fig.savefig(os.path.join(OUT, "fig2_design_map.png"))
     plt.close(fig)
@@ -545,7 +545,7 @@ def fig_oberth(tr: Transfer):
             fontsize=8, color="#b06000")
     ax.set_xlabel("высота перицентра h_p, км")
     ax.set_ylabel("импульс Δv для ухода из системы, м/с")
-    ax.set_title(f"Эффект Оберта: импульс в низком перицентре\n({dvs[0]:.1f} м/с при h_p = 200 км) закрывает недостаток поворота")
+    ax.set_title(f"Эффект Оберта: импульс в перицентре\n({dvs[0]:.1f} м/с при h_p = 200 км) для достижения скорости ухода")
     fig.tight_layout()
     fig.savefig(os.path.join(OUT, "fig4_oberth.png"))
     plt.close(fig)
@@ -566,7 +566,7 @@ def fig_scaling(tr: Transfer, voy: dict):
     ax.set_xlabel("безразмерный перицентр r_p / R_планеты")
     ax.set_ylabel("угол поворота δ, °")
     ax.set_ylim(60, 185)
-    ax.set_title("Универсальная кривая δ = 2·arcsin(1/e):\nодна формула для модели и реального пролёта Юпитера")
+    ax.set_title("Кривая δ = 2·arcsin(1/e):\nмодель и пролёт «Вояджера-2»")
     ax.legend(fontsize=8, loc="lower left")
 
     ax = axes[1]
