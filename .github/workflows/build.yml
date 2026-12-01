@@ -75,7 +75,11 @@ jobs:
     permissions:
       contents: write          # создание тега и релиза
     steps:
-      - uses: actions/checkout@v4
+      # Материалы собраны в job build и переданы артефактом materials
+      - name: Скачать материалы сборки
+        uses: actions/download-artifact@v4
+        with:
+          name: materials
 
       - name: Архив с материалами
         run: zip -r materials.zip out/
