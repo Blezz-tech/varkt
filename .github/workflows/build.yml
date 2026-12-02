@@ -34,6 +34,9 @@ jobs:
       - name: Зависимости
         run: pip install -r requirements.txt
 
+      - name: Тесты физики и воспроизводимости
+        run: python -m pytest tests -q
+
       - name: Расчёт миссии, рисунки и сводки (main.py report)
         run: python src/main.py report
 
@@ -61,6 +64,21 @@ jobs:
           do
             test -s "$f" || { echo "нет файла: $f"; exit 1; }
           done
+          # число страниц/слайдов не должно «уехать» незаметно: в реферате,
+          # README и репликах указаны конкретные значения.
+          python - <<'PY'
+          import pathlib, pymupdf, re, sys
+          pages = pymupdf.open("report/report.pdf").page_count
+          slides = pymupdf.open("presentation/pres.pdf").page_count
+          print(f"отчёт: {pages} с., презентация: {slides} слайдов")
+          text = pymupdf.open("report/report.pdf")[3].get_text()
+          m = re.search(r"Отчёт\s+(\d+)\s+с\.", text)
+          if not m or int(m.group(1)) != pages:
+              sys.exit(f"в реферате указано {m.group(1) if m else '?'} с., а в PDF {pages}")
+          if slides != 16:
+              sys.exit(f"слайдов {slides}, ожидается 16 — обновите speech.md и README")
+          print("счётчики совпадают")
+          PY
           echo "Все материалы на месте"
 
       - name: Материалы (artifact)

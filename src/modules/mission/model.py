@@ -132,7 +132,7 @@ def build_mission(with_ascent: bool = True) -> Mission:
                          controller.sep_delay_s)
 
     voy = check_voyager2()
-    comp = compare_flights(voy, tr, flyby)
+    comp = compare_flights(voy, tr, flyby, stack)
     cop = coplanarity(rp_low, tr.v_inf_j, tr.v_jup, tr.v_arr)
     _, v_out_passive = post_flyby(rp_low, tr.v_inf_j, +1, tr.v_jup)
 

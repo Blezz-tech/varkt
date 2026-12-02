@@ -20,9 +20,17 @@ from __future__ import annotations
 
 import math
 
-from mission.config import DAY, R_JUPITER, VOYAGER2
+from mission.config import DAY, G0, ISP_KICK, R_JUPITER, STAGE1, STAGE2, VOYAGER2
 from mission.physics.flyby import delta_hyp
 from mission.physics.transfer import transfer_with_arrival
+
+# Масса носителя без полезной нагрузки: топливо и конструкция обеих ступеней.
+# Считается из config, чтобы стартовая масса сходилась с моделью взлёта.
+LAUNCHER_MASS_KG = sum(s["m_prop"] + s["m_struct"] for s in (STAGE1, STAGE2))
+# Справочные массы «Вояджера-2»: аппарат 722 кг, стартовая масса Titan IIIE–Centaur
+# около 632 т (NASA). Хранятся здесь, чтобы таблица 6 не расходилась с JSON.
+VOYAGER2_PROBE_KG = 722.0
+VOYAGER2_LAUNCH_MASS_KG = 632_000.0
 
 
 def delta_v_budget(v_arr: float) -> dict:
@@ -60,11 +68,13 @@ def escape_margin(v_out: float, v_escape: float) -> float:
     return v_out - v_escape
 
 
-def compare_flights(voy: dict, tr, flyby) -> dict:
+def compare_flights(voy: dict, tr, flyby, stack: dict | None = None) -> dict:
     """Три группы сопоставления: общие условия, разные условия, цена доставки.
 
     ``voy`` — результат подстановки табличных данных NASA, ``tr`` и ``flyby`` —
-    модельный перелёт и сводка пролёта.
+    модельный перелёт и сводка пролёта, ``stack`` — массовый баланс аппарата
+    (``Mission.stack``). Если баланс передан, массы берутся из модели, а не
+    из литералов, и сравнение не может разойтись с расчётом.
     """
     v_esc_helio = flyby.v_escape
     # --- 1. Общие условия: одна и та же физика на одних и тех же числах --------
@@ -81,11 +91,19 @@ def compare_flights(voy: dict, tr, flyby) -> dict:
     fact_tof = voy_arc["tof_days"]          # дуга той же энергии, что у «Вояджера-2»
 
     # --- 3. Цена доставки ------------------------------------------------------
-    m_stack, m_probe = 8890.21, 1009.53
-    m_launch, m_payload_v = 303_740.0, 722.0
-    mass_v = 632_000.0
-    zeta_model = 1.0 - math.exp(-tr.dv_tmi / (320.0 * 9.80665))
-    zeta_centaur = 1.0 - math.exp(-tr.dv_tmi / (440.0 * 9.80665))
+    # Массы — из модели (массовый баланс аппарата), справочные числа «Вояджера-2»
+    # остаются в config.VOYAGER2; литералы ниже — только запасной путь, если
+    # модель передана без массового баланса.
+    m_stack = stack["m_stack"] if stack else 8890.21
+    m_probe = stack["m_probe_wet"] if stack else 1009.53
+    m_fuel_kick = stack["m_fuel_kick"] if stack else 7700.68
+    m_launch = m_stack + LAUNCHER_MASS_KG
+    m_payload_v = VOYAGER2_PROBE_KG
+    mass_v = VOYAGER2_LAUNCH_MASS_KG
+    isp_model = ISP_KICK
+    isp_centaur = 440.0
+    zeta_model = 1.0 - math.exp(-tr.dv_tmi / (isp_model * G0))
+    zeta_centaur = 1.0 - math.exp(-tr.dv_tmi / (isp_centaur * G0))
 
     return dict(
         # общие условия
@@ -133,7 +151,7 @@ def compare_flights(voy: dict, tr, flyby) -> dict:
             model_payload_share_percent=m_stack / m_launch * 100.0,
             fact_payload_share_percent=m_payload_v / mass_v * 100.0,
             model_zeta=zeta_model, centaur_zeta_at_model_dv=zeta_centaur,
-            model_fuel_kg=7700.68, model_oberth_fuel_kg=1.53,
+            model_fuel_kg=m_fuel_kick, model_oberth_fuel_kg=1.53,
             model_reserve_kg=8.0, model_reserve_dv_m_s=25.0,
         ),
         # обратная задача: дуга под скорость входа «Вояджера-2»
