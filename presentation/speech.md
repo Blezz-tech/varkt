@@ -234,8 +234,8 @@
 Да: `python src/main.py report` считает рисунки и сводки, `python src/main.py video`
 собирает ролик, `python src/main.py live` показывает полёт во времени,
 `python report/build.py` собирает PDF. Код разделён на физику
-(`mission/physics`), полётный контроль (`mission/flight`) и отображение
-(`mission/view`); константы в `mission/config.py`; графики и JSON с числами
+(`modules/mission/physics`), полётный контроль (`modules/mission/flight`) и отображение
+(`mission/view`) внутри `src/modules`; константы в `mission/config.py`; графики и JSON с числами
 кладутся в `out/`.
 
 ### 10. Каковы ограничения модели?

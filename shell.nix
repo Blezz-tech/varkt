@@ -17,9 +17,12 @@ pkgs.mkShell {
 
   shellHook = ''
     export MPLBACKEND=Agg
+    # Кодировщик для видео: системный ffmpeg (пакет imageio-ffmpeg не нужен)
+    export PATH="$PATH:${pkgs.ffmpeg}/bin"
     echo "Окружение VARKT готово."
-    echo "  python3 src/sim.py             # расчёт модели, проверка и 5 графиков"
-    echo "  python3 src/anim.py            # генерация видео out/mission.mp4"
-    echo "  cd report && python3 build.py  # сборка отчёта report/report.pdf"
+    echo "  python3 src/main.py report           # расчёт, рисунки 1–7, сводки"
+    echo "  python3 src/main.py video            # видео out/mission.mp4"
+    echo "  python3 src/main.py live --browser   # показ полёта в браузере"
+    echo "  cd report && python3 build.py        # отчёт report/report.pdf"
   '';
 }

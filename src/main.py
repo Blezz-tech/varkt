@@ -6,6 +6,7 @@
   live     — окно полёта в реальном времени (matplotlib или браузер);
   all      — всё сразу (поведение по умолчанию).
 
+Модули расчёта и отображения лежат в `src/modules/` (пакет `mission`).
 Запуск:  python3 src/main.py [report|video|live|all] [опции]
 """
 
@@ -16,11 +17,11 @@ import json
 import os
 import sys
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "modules"))
 
 from mission.config import DAY, G0, OUT, R_JUPITER, STAGE1, STAGE2  # noqa: E402
 from mission.model import Mission, build_mission  # noqa: E402
-from mission.view.figures import build_all_figures  # noqa: E402
 
 
 def _rule(title: str) -> None:
@@ -215,6 +216,8 @@ def write_checks(mission: Mission, rk4: dict, out: str = OUT) -> str:
 
 def cmd_report(m: Mission) -> None:
     """Рисунки, сводки и текстовый протокол расчёта."""
+    from mission.view.figures import build_all_figures
+
     rk4 = build_all_figures(m)
     print_transfer(m)
     print_flyby(m)
@@ -227,9 +230,16 @@ def cmd_report(m: Mission) -> None:
     print(f"\nРезультаты и рисунки сохранены в: {OUT}")
 
 
-def cmd_video(m: Mission, args) -> None:
+def cmd_video(m: Mission, args) -> bool:
+    """Собрать ролик; False, если в окружении нет кодировщика ffmpeg."""
     from mission.view.video import render_video
-    render_video(m, args.out, fps=args.fps, seconds=args.seconds)
+
+    try:
+        render_video(m, args.out, fps=args.fps, seconds=args.seconds)
+    except RuntimeError as e:
+        print(f"Видео пропущено: {e}")
+        return False
+    return True
 
 
 def cmd_live(m: Mission, args) -> None:
@@ -282,12 +292,12 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "all":
         mission = build_mission()
         cmd_report(mission)
-        cmd_video(mission, args)
-        print(f"\nГотово: рисунки и сводки в {OUT}, видео {args.out}")
+        got_video = cmd_video(mission, args)
+        print(f"\nГотово: рисунки и сводки в {OUT}"
+              + (f", видео {args.out}" if got_video else " (без видео)"))
         return 0
     if args.command == "video":
-        cmd_video(load_or_build(args.cache), args)
-        return 0
+        return 0 if cmd_video(load_or_build(args.cache), args) else 1
     if args.command == "live":
         cmd_live(load_or_build(args.cache), args)
         return 0

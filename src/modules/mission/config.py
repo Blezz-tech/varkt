@@ -11,7 +11,9 @@ import math
 import os
 
 # --- Пути ---------------------------------------------------------------------------
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+# Путь к корню репозитория: файл лежит в src/modules/mission/config.py
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(
+    os.path.dirname(os.path.abspath(__file__)))))
 OUT = os.path.join(ROOT, "out")
 os.makedirs(OUT, exist_ok=True)
 

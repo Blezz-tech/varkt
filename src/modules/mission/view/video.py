@@ -8,12 +8,9 @@ from __future__ import annotations
 
 import math
 import os
+import shutil
 
 import numpy as np
-
-import imageio_ffmpeg  # встроенный ffmpeg, если системного нет
-
-os.environ["PATH"] = os.path.dirname(imageio_ffmpeg.get_ffmpeg_exe()) + os.pathsep + os.environ["PATH"]
 
 import matplotlib.pyplot as plt
 from matplotlib.animation import FFMpegWriter, FuncAnimation
@@ -28,7 +25,29 @@ from mission.view import theme as th
 from mission.view.scene import EXAG, Scene, build_scene, sstep
 from mission.view.sampling import screen_durations
 
-plt.rcParams["animation.ffmpeg_path"] = imageio_ffmpeg.get_ffmpeg_exe()
+
+def _ffmpeg_path() -> str:
+    """Путь к ffmpeg: встроенный из imageio-ffmpeg, иначе системный.
+
+    Рендер видео — единственное место, где нужен внешний кодировщик, поэтому
+    зависимость подключается по требованию, а не при импорте модуля.
+    """
+    try:
+        import imageio_ffmpeg
+    except ImportError:  # в окружении без пакета остаётся системный ffmpeg
+        exe = shutil.which("ffmpeg")
+        if exe is None:
+            raise RuntimeError(
+                "видео не собрать без кодировщика ffmpeg. Варианты: "
+                "pip install imageio-ffmpeg (пакет для venv) либо системный ffmpeg "
+                "(в nix-shell он подключается сам, см. shell.nix). "
+                "Остальные материалы собираются без него: python3 src/main.py report"
+            ) from None
+        return exe
+    exe = imageio_ffmpeg.get_ffmpeg_exe()
+    os.environ["PATH"] = os.path.dirname(exe) + os.pathsep + os.environ.get("PATH", "")
+    return exe
+
 
 #: Длительности фаз видео, с (сумма — длина ролика по умолчанию)
 T0, T1, T2, T3 = 4.0, 6.0, 7.0, 5.0
@@ -88,6 +107,7 @@ def render_video(mission, out_path: str | None = None, fps: int = 30,
                  seconds: int = 22, scene: Scene | None = None) -> str:
     """Отрисовать ролик полёта и вернуть путь к файлу."""
     th.apply_animation_style()
+    plt.rcParams["animation.ffmpeg_path"] = _ffmpeg_path()   # раньше расчёта кадров
     sc = scene or build_scene(mission)
     tr = mission.transfer
     asc = mission.ascent

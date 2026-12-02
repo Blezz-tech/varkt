@@ -422,7 +422,7 @@ def serve(mission, host: str = "0.0.0.0", port: int = 8000, scene: Scene | None 
 
 
 def main(argv: list[str] | None = None) -> int:
-    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
     from mission.model import build_mission
 
     ap = argparse.ArgumentParser(description="Живое окно полёта")
