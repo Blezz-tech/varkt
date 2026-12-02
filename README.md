@@ -21,15 +21,15 @@
 ├── shell.nix              # воспроизводимое окружение для Nix (nix-shell)
 ├── requirements.txt       # зависимости Python (для pip / venv)
 ├── src/                   # программный комплекс
-│   ├── main.py            # единственный исполняемый файл: report | video | live
+│   ├── main.py            # единственный исполняемый файл: report | video | all
 │   └── modules/           # все модули проекта
 │       └── mission/
 │           ├── config.py      # константы (Солнечная система, ракета, аппарат)
 │           ├── model.py       # сборка миссии из физики и полётного плана
-│           ├── serialize.py   # сохранение и загрузка рассчитанной миссии
+│           ├── report.py      # текстовые сводки и JSON-файлы для отчёта
 │           ├── physics/       # расчёты: перелёт, гипербола, Оберт, RK4, атмосфера, массы
 │           ├── flight/        # полётный контроль: программа крена, включения, отстыковки
-│           └── view/          # отображение: рисунки, сцена, видео, живое окно
+│           └── view/          # отображение: рисунки, сцена, кадр и ролик
 ├── out/                   # результаты расчётов, графики и видео (генерируются сборкой, в git не хранятся)
 │   ├── fig1_trajectory.png
 │   ├── fig2_design_map.png
@@ -41,7 +41,6 @@
 │   ├── launch.json
 │   ├── summary.json
 │   ├── checks.json
-│   ├── mission.json      # кэш рассчитанной миссии для живого окна
 │   └── mission.mp4
 ├── report/                # отчёт по ГОСТ 7.32-2017 (31 с., Typst)
 │   ├── report.typ
@@ -64,8 +63,6 @@
 nix-shell
 python3 src/main.py report      # расчёт миссии, рисунки 1–7, сводки (~45 с)
 python3 src/main.py video       # видео out/mission.mp4: старт → орбита → Юпитер → уход
-python3 src/main.py live        # показ полёта во времени (окно matplotlib)
-python3 src/main.py live --browser --port 8000   # тот же показ в браузере
 cd report && python3 build.py  # сборка отчёта report/report.pdf
 cd ../presentation && python3 build.py  # сборка презентации presentation/pres.pdf
 ```
@@ -78,7 +75,6 @@ python3 -m venv .venv
 
 .venv/bin/python3 src/main.py report
 .venv/bin/python3 src/main.py video
-.venv/bin/python3 src/main.py live --browser --port 8000
 cd report && ../.venv/bin/python3 build.py
 cd ../presentation && ../.venv/bin/python3 build.py
 ```
@@ -128,25 +124,25 @@ Workflow `Build materials` (`.github/workflows/build.yml`) запускаетс�
 
 | Слой | Файлы | Ответственность |
 |---|---|---|
-| Точка входа | `src/main.py` | одна программа с подкомандами `report`, `video`, `live` |
+| Точка входа | `src/main.py` | разбор аргументов и вызов сценария: `report`, `video`, `all` |
 | Константы | `modules/mission/config.py` | физические константы, параметры ракеты и аппарата |
 | Физика | `modules/mission/physics/` | перелёт, гипербола пролёта, эффект Оберта, RK4, атмосфера, массовый баланс, справочные данные NASA |
 | Полётный контроль | `modules/mission/flight/` | программа крена, зажигания и выгорания ступеней, отстыковки, импульсы, журнал событий, расписание фаз |
-| Отображение | `modules/mission/view/` | рисунки 1–7, геометрия кадра, ролик, живое окно и браузерный плеер |
+| Отображение | `modules/mission/view/` | рисунки 1–7, сцена полёта, состояние кадра, ролик |
 | Сборка | `modules/mission/model.py` | `Mission` — общий объект с результатами расчёта и полётным планом |
+| Протокол | `modules/mission/report.py` | текстовые сводки `report` и JSON-файлы для отчёта и презентации |
 
 Слои общаются в одну сторону: физика не знает о полётном плане, полётный
 план не знает об отображении, отображение только читает готовую миссию.
 Поэтому расчёт можно запустить без графики (для проверки чисел), а кадр —
 без повторного интегрирования.
 
-Три запуска одной программы:
+Два сценария одной программы:
 
 ```bash
-python3 src/main.py report   # расчёт, рисунки 1–7, summary.json, launch.json, протокол
+python3 src/main.py report   # расчёт, рисунки 1–7, summary.json, launch.json, checks.json
 python3 src/main.py video    # out/mission.mp4
-python3 src/main.py live     # ускоренный показ полёта: окно matplotlib
-python3 src/main.py live --browser --port 8000   # показ в браузере
+python3 src/main.py all      # то и другое подряд (режим по умолчанию)
 ```
 
 В `src/` остаётся один исполняемый файл: модули импортируются из `src/modules`,

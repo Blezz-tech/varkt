@@ -232,8 +232,7 @@
 
 ### 9. Можно ли воспроизвести расчёт?
 Да: `python src/main.py report` считает рисунки и сводки, `python src/main.py video`
-собирает ролик, `python src/main.py live` показывает полёт во времени,
-`python report/build.py` собирает PDF. Код разделён на физику
+собирает ролик, `python report/build.py` собирает PDF. Код разделён на физику
 (`modules/mission/physics`), полётный контроль (`modules/mission/flight`) и отображение
 (`mission/view`) внутри `src/modules`; константы в `mission/config.py`; графики и JSON с числами
 кладутся в `out/`.

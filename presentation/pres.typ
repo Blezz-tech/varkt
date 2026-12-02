@@ -83,9 +83,9 @@
     [
       - `modules/mission/physics/` — перелёт, пролёт, Оберт, RK4, атмосфера, баланс масс;
       - `modules/mission/flight/` — крен, включения, отстыковки, журнал событий, фазы;
-      - `modules/mission/view/` — рисунки, кадр сцены, видео, живое окно полёта;
+      - `modules/mission/view/` — рисунки, сцена полёта, кадр, видео;
       - `modules/mission/config.py` — константы в одном месте;
-      - `src/main.py` — единственный исполняемый файл: `report`, `video`, `live`;
+      - `src/main.py` — единственный исполняемый файл: `report`, `video`, `all`;
       - `report/` — отчёт по ГОСТ: 31 с., 7 рисунков, 8 таблиц.
     ],
     [
@@ -95,12 +95,11 @@
       ```sh
       python src/main.py report
       python src/main.py video
-      python src/main.py live
       python report/build.py
       ```
       #v(4pt)
       `report` — рисунки 1–7 и сводки, `video` — ролик полёта,
-      `live` — показ во времени, `build.py` — PDF отчёта.
+      `build.py` — PDF отчёта.
       #v(6pt)
       Все числа отчёта и презентации — из этих запусков.
     ],

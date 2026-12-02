@@ -22,7 +22,7 @@ pkgs.mkShell {
     echo "Окружение VARKT готово."
     echo "  python3 src/main.py report           # расчёт, рисунки 1–7, сводки"
     echo "  python3 src/main.py video            # видео out/mission.mp4"
-    echo "  python3 src/main.py live --browser   # показ полёта в браузере"
+    echo "  python3 src/main.py all              # сводки и видео подряд"
     echo "  cd report && python3 build.py        # отчёт report/report.pdf"
   '';
 }
