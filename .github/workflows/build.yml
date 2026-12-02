@@ -9,11 +9,20 @@ on:
 permissions:
   contents: read
 
+# Один прогон на коммит: устаревшие сборки этой же ветки отменяются.
+concurrency:
+  group: build-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: true
+
+env:
+  MPLBACKEND: Agg            # headless-рендер графиков
+
 jobs:
+  # ---------------------------------------------------------------------------
+  # Сборка материалов. Запускается на каждый пуш в main и на каждый pull request.
+  # ---------------------------------------------------------------------------
   build:
     runs-on: ubuntu-latest
-    env:
-      MPLBACKEND: Agg          # headless-рендер графиков
     steps:
       - uses: actions/checkout@v4
 
@@ -47,43 +56,55 @@ jobs:
             out/fig1_trajectory.png out/fig2_design_map.png \
             out/fig3_verification.png out/fig4_oberth.png \
             out/fig5_scaling.png out/fig6_launch.png out/fig7_mass.png \
-            out/summary.json out/launch.json
+            out/summary.json out/launch.json out/checks.json out/mission.json
           do
             test -s "$f" || { echo "нет файла: $f"; exit 1; }
           done
           echo "Все материалы на месте"
 
-      - name: Материалы (artifact, для pull request)
+      - name: Материалы (artifact)
         uses: actions/upload-artifact@v4
         with:
-          name: materials
+          name: materials-${{ github.sha }}
           path: |
             report/report.pdf
             presentation/pres.pdf
             out/
           retention-days: 90
 
-  # На push в main: бета-релиз со свежесобранными материалами.
-  # Каждый новый билд обновляет тег/релиз `beta` и заменяет вложения.
+  # ---------------------------------------------------------------------------
+  # Бета-релиз на каждый коммит main: обновляет вложения тега `beta`
+  # и отдельно публикует сборку под тегом `build-<номер>`.
+  # Выполняется и при ручном запуске на ветке main.
+  # ---------------------------------------------------------------------------
   release:
     needs: build
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     permissions:
-      contents: write          # создание тега и релиза
+      contents: write          # теги и релизы
     steps:
       - uses: actions/checkout@v4   # git-remote, чтобы gh нашёл репозиторий
 
-      # Материалы собраны в job build и переданы артефактом materials
       - name: Скачать материалы сборки
         uses: actions/download-artifact@v4
         with:
-          name: materials
+          name: materials-${{ github.sha }}
 
       - name: Архив с материалами
         run: zip -r materials.zip out/
 
-      - name: Обновить бета-релиз
+      - name: Подготовить сводку сборки
+        id: info
+        run: |
+          {
+            echo "commit=$(git rev-parse --short HEAD)"
+            echo "date=$(date -u +'%Y-%m-%d %H:%M UTC')"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Бета-релиз (обновление вложений)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
@@ -94,6 +115,22 @@ jobs:
             --prerelease \
             --title "Beta — материалы сборки #${{ github.run_number }}" \
             --notes "Автоматическая сборка из коммита ${{ github.sha }} · workflow run ${{ github.run_number }}" \
+            --target "${{ github.sha }}" \
+            report/report.pdf \
+            presentation/pres.pdf \
+            materials.zip
+
+      - name: Релиз сборки коммита (build-<номер>)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -e
+          tag="build-${{ github.run_number }}"
+          gh release create "$tag" \
+            --prerelease \
+            --title "Сборка #${{ github.run_number }} — коммит ${{ steps.info.outputs.commit }}" \
+            --notes "Коммит ${{ github.sha }} · ${{ steps.info.outputs.date }} · workflow run ${{ github.run_number }}" \
             --target "${{ github.sha }}" \
             report/report.pdf \
             presentation/pres.pdf \
