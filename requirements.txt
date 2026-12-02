@@ -1,4 +1,8 @@
-numpy>=1.24
-matplotlib>=3.7
-imageio-ffmpeg>=0.4.9   # встроенный ffmpeg для anim.py (если нет системного ffmpeg)
-typst>=0.11             # сборка отчёта report/build.py
+# Версии закреплены по верхней границе: сборка отчёта и презентации Typst
+# чувствительна к версии, поэтому обновление — осознанное действие.
+numpy>=1.24,<3
+matplotlib>=3.7,<4
+imageio-ffmpeg>=0.4.9   # встроенный ffmpeg для out/mission.mp4 (если нет системного)
+typst>=0.11,<0.16       # сборка отчёта и презентации (report/build.py, presentation/build.py)
+pytest>=8               # тесты физики: python -m pytest tests -q
+pymupdf>=1.24           # контроль счётчиков страниц в CI (pymupdf.open)

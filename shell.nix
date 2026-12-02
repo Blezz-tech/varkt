@@ -20,9 +20,10 @@ pkgs.mkShell {
     # Кодировщик для видео: системный ffmpeg (пакет imageio-ffmpeg не нужен)
     export PATH="$PATH:${pkgs.ffmpeg}/bin"
     echo "Окружение VARKT готово."
-    echo "  python3 src/main.py report           # расчёт, рисунки 1–7, сводки"
+    echo "  python3 src/main.py report           # расчёт, рисунки 1–8, сводки"
     echo "  python3 src/main.py video            # видео out/mission.mp4"
     echo "  python3 src/main.py all              # сводки и видео подряд"
     echo "  cd report && python3 build.py        # отчёт report/report.pdf"
+    echo "  python3 tools/frames.py              # кадры ролика для слайдов"
   '';
 }
