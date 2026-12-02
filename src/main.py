@@ -1,7 +1,7 @@
 """Миссия «Земля — Юпитер»: расчёт, рисунки, сводки и ролик полёта.
 
 Подкоманды:
-  report — рисунки 1–7, summary.json, launch.json, checks.json и сводки;
+  report — рисунки 1–8, summary.json, launch.json, checks.json и сводки;
   video  — ролик полёта out/mission.mp4;
   all    — всё сразу (поведение по умолчанию).
 

@@ -15,6 +15,7 @@ from mission.physics.design import apo_vs_pericenter, delta_vs_rp, oberth_vs_per
 from mission.physics.flyby import delta_hyp, oberth_dv, post_flyby
 from mission.physics.orbital import v_esc
 from mission.physics.verification import analytic_hyperbola, delta_control_points, rk4_profile
+from mission.physics.compare import v_out_triangle
 from mission.view import theme as th
 from mission.view.theme import (
     C_BLUE, C_GRAY, C_GREEN, C_LIGHT_BLUE, C_ORANGE, C_PURPLE, C_RED, C_SOFT_BG,
@@ -338,7 +339,7 @@ def fig_mass(mission, path: str) -> None:
 
 
 def build_all_figures(mission, out_dir: str = OUT) -> dict:
-    """Собрать рисунки 1–7 и вернуть численные результаты проверки RK4."""
+    """Собрать рисунки 1–8 и вернуть численные результаты проверки RK4."""
     th.apply_style()
     os.makedirs(out_dir, exist_ok=True)
     fig_trajectory(mission, os.path.join(out_dir, "fig1_trajectory.png"))
@@ -348,4 +349,94 @@ def build_all_figures(mission, out_dir: str = OUT) -> dict:
     fig_scaling(mission, os.path.join(out_dir, "fig5_scaling.png"))
     fig_launch(mission, os.path.join(out_dir, "fig6_launch.png"))
     fig_mass(mission, os.path.join(out_dir, "fig7_mass.png"))
+    fig_compare(mission, os.path.join(out_dir, "fig8_comparison.png"))
     return dict(delta_rk4_soi_deg=d_rk4, delta_formula_deg=d_formula)
+
+
+def _arc_points(a_t: float, e: float, n: int = 600):
+    """Точки дуги от перигелия Земли до афелия Юпитера (в метрах)."""
+    th_axis = np.linspace(0, math.pi, n)
+    p = a_t * (1.0 - e * e)
+    r = p / (1.0 + e * np.cos(th_axis))
+    return r * np.cos(th_axis), r * np.sin(th_axis)
+
+
+def fig_compare(mission, path: str) -> None:
+    """Рисунок 8: сопоставление модельного полёта с фактическим «Вояджером-2».
+
+    Слева — две дуги перелёта: схема минимум энергии и дуга с энергией штатного
+    пуска; обе считаются одним кодом. Справа — скорость после пролёта в
+    зависимости от высоты перицентра для двух избыточных скоростей.
+    """
+    cmp = mission.summary["comparison"]
+    dif, shared = cmp["differs"], cmp["shared"]
+    model_arc, voy_arc = cmp["reverse"]["model_arc"], cmp["reverse"]["voyager_arc"]
+    fig, axes = plt.subplots(1, 2, figsize=(12.4, 4.9))
+
+    ax = axes[0]
+    for r, c, lab in ((A_EARTH, C_LIGHT_BLUE, "орбита Земли"),
+                      (A_JUPITER, C_GREEN, "орбита Юпитера")):
+        x, y = _circle(r)
+        ax.plot(x / 1e9, y / 1e9, color=c, lw=1.1, label=lab)
+    x, y = _arc_points(model_arc["a_t_km"] * 1e3, model_arc["e"])
+    ax.plot(x / 1e9, y / 1e9, color=C_BLUE, lw=2.4,
+            label=f"наша схема: минимум энергии, {model_arc['tof_days']:.0f} сут")
+    x, y = _arc_points(voy_arc["a_t_km"] * 1e3, voy_arc["e"])
+    ax.plot(x / 1e9, y / 1e9, color=C_RED, lw=2.4, ls="--",
+            label=f"дуга с энергией «Вояджера-2»: {voy_arc['tof_days']:.0f} сут")
+    ax.plot(A_EARTH / 1e9, 0, "o", ms=7, color=C_LIGHT_BLUE, mec="#202124")
+    ax.plot(-A_JUPITER / 1e9, 0, "o", ms=9, color=C_GREEN, mec="#202124")
+    ax.plot(-A_JUPITER / 1e9, 0, "X", ms=11, color=C_ORANGE, mec="#202124")
+    ax.set_aspect("equal")
+    ax.set_xlim(-900, 700)
+    ax.set_ylim(-760, 760)
+    ax.set_xlabel("x, млн км")
+    ax.set_ylabel("y, млн км")
+    ax.set_title("Перелёт Земля → Юпитер: две схемы одного расчёта\n"
+                 f"Δv отлёта {model_arc['dv_tmi_m_s']:.0f} и {voy_arc['dv_tmi_m_s']:.0f} м/с, "
+                 f"C₃ {model_arc['c3_km2_s2']:.0f} и {voy_arc['c3_km2_s2']:.0f} км²/с²",
+                 fontsize=10)
+    ax.legend(fontsize=8, loc="lower left")
+
+    ax = axes[1]
+    hs = np.linspace(200, 700_000, 400)
+    v_esc_helio = shared["v_escape_km_s"]
+    phi_in = dif["fact_entry_angle_deg"]
+    vinf_model = mission.transfer.v_inf_j / 1e3
+    v_j = mission.transfer.v_jup / 1e3
+    # Один и тот же треугольник скоростей; у модели v∞ направлена против движения
+    # Юпитера (180°), у «Вояджера-2» вход не антипараллелен — угол 131.3°.
+    vout_model = [v_out_triangle(v_j, vinf_model, 180.0, R_JUPITER / 1e3 + h) for h in hs]
+    vout_voy = [v_out_triangle(v_j, 7.60, phi_in, R_JUPITER / 1e3 + h) for h in hs]
+    ax.plot(hs, vout_model, color=C_BLUE, lw=2.1,
+            label=f"наша схема: v∞ = {vinf_model:.2f} км/с, вход антипараллелен")
+    ax.plot(hs, vout_voy, color=C_RED, lw=2.1,
+            label=f"«Вояджер-2»: v∞ = 7.60 км/с, вход под {phi_in:.0f}°")
+    ax.axhline(v_esc_helio, color=C_PURPLE, ls="--", lw=1.6,
+               label=f"уход из системы: {v_esc_helio:.2f} км/с")
+    # Обе точки лежат на кривых: своя схема на высоте 200 км, «Вояджер-2» — на 650 403 км.
+    ax.plot([dif["model_h_p_km"]], [dif["model_v_out_passive_km_s"]], "o", ms=8,
+            color=C_BLUE, mec="#202124")
+    ax.annotate("наша точка: 18.42 км/с\nнужен импульс Оберта 4.8 м/с",
+                (dif["model_h_p_km"], dif["model_v_out_passive_km_s"]),
+                textcoords="offset points", xytext=(16, 12), fontsize=8, color=C_BLUE)
+    ax.plot([dif["fact_h_p_km"]], [shared["v_out_nasa_km_s"]], "*", ms=15, color=C_RED,
+            mec="#202124")
+    ax.annotate(f"факт NASA: 20.03 км/с\n(расчёт той же формулой {shared['v_out_model_km_s']:.2f})",
+                (dif["fact_h_p_km"], shared["v_out_nasa_km_s"]),
+                textcoords="offset points", xytext=(-150, -34), fontsize=8, color=C_RED)
+    ax.axvspan(0, 200, color=C_YELLOW, alpha=0.3)
+    ax.set_xscale("log")
+    ax.set_xlim(150, 8e5)
+    ax.set_xticks([200, 1000, 10_000, 100_000])
+    ax.set_xticklabels(["200", "1k", "10k", "100k"])
+    ax.set_ylim(15.5, 21.4)
+    ax.set_xlabel("высота перицентра пролёта h_p, км")
+    ax.set_ylabel("гелиоцентрическая скорость после пролёта, км/с")
+    ax.set_title("Почему «Вояджеру» не нужен импульс:\n"
+                 "v∞ = 7.60 км/с даёт уход на любой высоте", fontsize=10)
+    ax.legend(fontsize=7.6, loc="lower left")
+
+    fig.tight_layout()
+    fig.savefig(path)
+    plt.close(fig)

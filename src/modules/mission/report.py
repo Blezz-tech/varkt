@@ -87,6 +87,39 @@ def print_verification(m: Mission, rk4: dict) -> None:
           f"(погрешность 2D-модели {voy['rel_err_percent']:.1f} %)")
 
 
+def print_comparison(m: Mission) -> None:
+    """Раздел 3.1: сопоставление с «Вояджером-2» по трём группам условий."""
+    cmp = m.summary["comparison"]
+    shared, dif, cost, rev = cmp["shared"], cmp["differs"], cmp["cost"], cmp["reverse"]
+    _rule("3.1 СОПОСТАВЛЕНИЕ С «ВОЯДЖЕРОМ-2»: ЧТО СОПОСТАВИМО")
+    print("  одинаковые условия (те же числа NASA в тех же формулах):")
+    print(f"    пролёт: r_p = {shared['rp_km']:.0f} км ({shared['rp_over_R']:.2f} R_Ю), "
+          f"v∞ = {shared['v_inf_km_s']:.2f} км/с")
+    print(f"    e = {shared['e']:.3f}, δ = {shared['delta_deg']:.2f}°, "
+          f"v_вых = {shared['v_out_model_km_s']:.2f} против "
+          f"{shared['v_out_nasa_km_s']:.2f} км/с (погрешность {shared['rel_err_percent']:.1f} %)")
+    print("  разные условия (схема перелёта):")
+    print(f"    время: {dif['model_tof_days']:.1f} против {dif['fact_tof_nasa_days']} сут "
+          f"(модель дольше на {100.0 * (1.0 - dif['fact_tof_nasa_days'] / dif['model_tof_days']):.1f} %)")
+    print(f"    вход: {dif['model_v_arr_km_s']:.2f} против {dif['fact_v_arr_km_s']:.2f} км/с, "
+          f"v∞ {dif['model_v_inf_km_s']:.2f} против {dif['fact_v_inf_km_s']:.2f} км/с")
+    print(f"    угол входа φ: 180.0° (антипараллельно) против {dif['fact_entry_angle_deg']:.1f}°")
+    print(f"    после пролёта: {dif['model_v_out_passive_km_s']:.2f} против "
+          f"{dif['fact_v_out_km_s']:.2f} км/с при пороге ухода {shared['v_escape_km_s']:.2f} км/с")
+    print(f"    запас над порогом: {dif['model_margin_km_s']:+.2f} км/с (нужен импульс "
+          f"Оберта {dif['model_oberth_dv_m_s']:.2f} м/с) против {dif['fact_margin_km_s']:+.2f} км/с "
+          f"(импульс не нужен)")
+    print(f"  обратная задача (дуга с той же скоростью входа): "
+          f"Δv {rev['model_arc']['dv_tmi_m_s']:.0f} -> {rev['voyager_arc']['dv_tmi_m_s']:.0f} м/с, "
+          f"C3 {rev['model_arc']['c3_km2_s2']:.0f} -> {rev['voyager_arc']['c3_km2_s2']:.0f} км²/с², "
+          f"время {rev['model_arc']['tof_days']:.0f} -> {rev['voyager_arc']['tof_days']:.0f} сут")
+    print("  преимущества и цена схем:")
+    print(f"    наша: стартовая масса {cost['model_launch_mass_kg']:.0f} кг, доля нагрузки "
+          f"{cost['model_payload_share_percent']:.2f} %, но перелёт дольше и нужен импульс у Юпитера")
+    print(f"    «Вояджер-2»: масса {cost['fact_launch_mass_kg']:.0f} кг, доля нагрузки "
+          f"{cost['fact_payload_share_percent']:.2f} %, зато перелёт быстрее и уход без топлива")
+
+
 def print_launch(m: Mission) -> None:
     """Раздел 4: выведение, ступени и бюджет Δv."""
     asc, stack = m.ascent, m.stack
@@ -209,6 +242,7 @@ def build_report(m: Mission) -> dict:
     print_transfer(m)
     print_flyby(m)
     print_verification(m, rk4)
+    print_comparison(m)
     print_launch(m)
     print_balance(m)
     print_log(m)
