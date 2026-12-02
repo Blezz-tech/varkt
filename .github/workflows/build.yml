@@ -56,6 +56,7 @@ jobs:
             out/fig1_trajectory.png out/fig2_design_map.png \
             out/fig3_verification.png out/fig4_oberth.png \
             out/fig5_scaling.png out/fig6_launch.png out/fig7_mass.png \
+            out/fig8_comparison.png \
             out/summary.json out/launch.json out/checks.json
           do
             test -s "$f" || { echo "нет файла: $f"; exit 1; }

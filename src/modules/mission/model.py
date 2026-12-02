@@ -9,8 +9,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-import numpy as np
-
 from mission.config import (
     A_JUPITER, A_SATURN, ATM_JUPITER, DAY, E_SATURN, MU_SUN, R_JUPITER,
 )
@@ -23,6 +21,7 @@ from mission.physics.flyby import (
     b_hyp, delta_hyp, e_hyp, oberth_dv, post_flyby, rp_for_apo,
 )
 from mission.physics.orbital import v_esc
+from mission.physics.compare import compare_flights
 from mission.physics.reference import check_voyager2
 from mission.physics.transfer import Transfer, launch_window
 from mission.physics.vehicle import AscentResult
@@ -133,6 +132,7 @@ def build_mission(with_ascent: bool = True) -> Mission:
                          controller.sep_delay_s)
 
     voy = check_voyager2()
+    comp = compare_flights(voy, tr, flyby)
     cop = coplanarity(rp_low, tr.v_inf_j, tr.v_jup, tr.v_arr)
     _, v_out_passive = post_flyby(rp_low, tr.v_inf_j, +1, tr.v_jup)
 
@@ -146,17 +146,7 @@ def build_mission(with_ascent: bool = True) -> Mission:
             v_escape_m_s=v_esc_helio,
             oberth_dv_m_s=dv_ob,
         ),
-        comparison=dict(
-            fact_launch="1977-08-20", fact_jupiter="1979-07-09",
-            fact_tof_days=689, model_tof_days=tr.tof / DAY,
-            fact_v_inf_km_s=7.60, model_v_inf_km_s=tr.v_inf_j / 1e3,
-            fact_v_in_helio_km_s=9.86, model_v_in_helio_km_s=tr.v_arr / 1e3,
-            fact_v_out_km_s=20.03,
-            model_v_out_passive_km_s=float(np.linalg.norm(v_out_passive)) / 1e3,
-            fact_delta_deg=voy["delta_deg"],
-            model_delta_max_deg=flyby.delta_max_deg,
-            model_oberth_dv_m_s=dv_ob,
-        ),
+        comparison=comp,
         rk4_check=dict(delta_rk4_soi_deg=None, delta_formula_deg=None),
         voyager2_check=voy,
         coplanarity=cop,
