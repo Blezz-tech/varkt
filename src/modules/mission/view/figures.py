@@ -258,8 +258,10 @@ def fig_launch(mission, path: str) -> None:
             ax1.plot([ev.h / 1e3], [ev.v], "o", color="tab:green", ms=7, zorder=5)
         elif ev.code.startswith("cutoff"):
             ax1.plot([ev.h / 1e3], [ev.v], "s", color="tab:red", ms=7, zorder=5)
+            # подпись выгорания сдвигаем влево, чтобы она не уходила за ось
             ax1.annotate(ev.code.replace("cutoff ", "сгорание "), (ev.h / 1e3, ev.v),
-                         textcoords="offset points", xytext=(8, -12), fontsize=9)
+                         textcoords="offset points", xytext=(-10, -16), fontsize=9,
+                         ha="right", va="top")
         elif "отрыв" in ev.code:
             ax1.plot([ev.h / 1e3], [ev.v], "^", color="tab:orange", ms=9, zorder=5)
             ax1.annotate("отрыв\nступени 1", (ev.h / 1e3, ev.v),
